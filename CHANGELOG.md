@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.02] - 2026-11-28
+
+### Added
+- Remove from list: take an imported playlist off the list (pick it and press Remove from list or the Delete key, or use the button in its song list) without deleting its playlist file. Playlist Maker stops managing that file, so later saves leave it alone.
+
+### Changed
+- Remove import is now Remove from list and keeps the playlist file. Before, the next save sent it to the Recycle Bin.
+
+### Fixed
+- The Import playlists... tooltip now lists .zpl too.
+
 ## [1.01] - 2026-11-25
 
 ### Added

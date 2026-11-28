@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1306,7 +1306,7 @@ YOUR OWN PLAYLISTS
 New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
 
 IMPORTING PLAYLISTS
-Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music. Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out. An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in. Importing one with the same name again replaces it. To drop one, double-click it and press Remove import; the next save sends its file to the Recycle Bin.
+Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music. Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out. An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in. Importing one with the same name again replaces it. To take one off the list, pick it and press Remove from list (or the Delete key), or double-click it and press Remove from list there. Its playlist file is kept where it is: Playlist Maker no longer changes it or sends it to the Recycle Bin. The playlist you imported it from is never touched.
 
 GENRE GROUPS
 A group puts several genres in one playlist, such as "Dance floor" (Dance, Disco, House, Trance ...) or "All Rock" (every kind of rock and metal). Edit groups... changes them: one group per line, its name, an equals sign, then its genres separated by commas. "Start again from the usual groups" puts the starting groups back.
@@ -1425,7 +1425,7 @@ STYLES
     <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
       <Button x:Name="SlClose" DockPanel.Dock="Right" Content="Close" MinWidth="80" Margin="0" IsCancel="True" IsDefault="True"/>
       <Button x:Name="SlOpen" DockPanel.Dock="Right" Content="Show in Explorer" IsEnabled="False"/>
-      <Button x:Name="SlForget" DockPanel.Dock="Right" Content="Remove import" Visibility="Collapsed"/>
+      <Button x:Name="SlForget" DockPanel.Dock="Right" Content="Remove from list" Visibility="Collapsed"/>
       <TextBlock x:Name="SlNote" Foreground="{Soft}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="4,0,12,0"/>
     </DockPanel>
     <ListBox x:Name="SlList" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -1449,15 +1449,12 @@ STYLES
     if ($Imported) {
         $forget = $w.FindName('SlForget')
         $forget.Visibility = 'Visible'
-        $forget.ToolTip = 'Take this playlist out of Playlist Maker. The next save sends its file to the Recycle Bin.'
+        $forget.ToolTip = "Take this playlist off Playlist Maker's list. Its playlist file stays where it is."
         if ($Imported.Missing -eq 1) { $w.FindName('SlNote').Text = "1 of its songs wasn't found in your music folders, so it's left out." }
         elseif ($Imported.Missing) { $w.FindName('SlNote').Text = "$($Imported.Missing) of its songs weren't found in your music folders, so they're left out." }
         $forget.Add_Click({
-            $script:Imports = @($script:Imports | Where-Object { $_.Name -ne $Imported.Name })
-            Save-Imports
-            Update-Plan
-            Set-Status "Removed the import $($Imported.Name). Save playlists to tidy away its file."
-            [Windows.Window]::GetWindow($this).Close()
+            $sl = [Windows.Window]::GetWindow($this)
+            if (Remove-Import $Imported $sl) { $sl.Close() }
         })
     }
     $list.Add_SelectionChanged({ $open.IsEnabled = [bool]$list.SelectedItem })
@@ -1576,8 +1573,9 @@ STYLES
       <DockPanel Grid.Column="1" Margin="14,0,0,0">
         <DockPanel DockPanel.Dock="Top">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BtnForget" Content="Remove from list" Visibility="Collapsed" ToolTip="Take the imported playlist you picked off this list. Its playlist file stays where it is (Delete key)"/>
             <Button x:Name="BtnNew" Content="New playlist..." ToolTip="Make your own playlist: pick songs from your music and put them in your order"/>
-            <Button x:Name="BtnImport" Content="Import playlists..." ToolTip="Bring in playlists you already have (.m3u, .m3u8, .pls, .wpl, .xspf)"/>
+            <Button x:Name="BtnImport" Content="Import playlists..." ToolTip="Bring in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl, .xspf)"/>
             <Button x:Name="BtnRead" Content="Read music" Style="{StaticResource Accent}" MinWidth="110"/>
             <Button x:Name="BtnSave" Content="Save playlists" Style="{StaticResource Accent}" MinWidth="120" Margin="0" IsEnabled="False"/>
           </StackPanel>
@@ -2240,6 +2238,30 @@ function Save-Imports {
     catch { Write-AppLog "imports.json couldn't be saved: $($_.Exception.Message)" }
 }
 
+function Remove-Import {
+    <# Takes an imported playlist off the list. Its file on disk is kept: it is no longer counted as
+       made here, so later saves neither change it nor send it to the Recycle Bin. True if removed. #>
+    param($List, [Windows.Window]$Owner = $script:Window)
+    if (-not $List -or $List.Kind -ne 'Imported') { return $false }
+    $name = [string]$List.Name
+    $file = [string]$List.File
+    $there = $file -and (Test-Path -LiteralPath $file)
+    $text = "Take ""$name"" off Playlist Maker's list?"
+    $text += if ($there) { "`n`nIts playlist file stays where it is:`n$file`n`nPlaylist Maker won't change it or send it to the Recycle Bin." }
+             else { "`n`nNo file is deleted." }
+    $text += ' The playlist you imported it from is not touched.'
+    if (-not (Show-AppMessage $text -Title 'Remove from list' -YesText 'Remove from list' -NoText 'Cancel' -Owner $Owner)) { return $false }
+    $script:Imports = @($script:Imports | Where-Object { $_.Name -ne $name })
+    Save-Imports
+    # No longer "made here": the next save leaves the file alone.
+    $made = Get-NameSet $script:MadePath
+    if ($file -and $made.Remove($file)) { Save-NameSet $script:MadePath $made }
+    Update-Plan
+    Set-Status $(if ($there) { "Removed ""$name"" from the list. Its playlist file was kept." } else { "Removed ""$name"" from the list." }) 'Good'
+    Write-AppLog "Removed import $name (file kept: $file)"
+    return $true
+}
+
 function Import-Playlists {
     param([string[]]$Files)      # given: import these without asking (otherwise the Open box asks)
     if ($null -eq $script:Songs) {
@@ -2304,7 +2326,7 @@ try {
     foreach ($n in 'BtnOpen', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'TxtNoFolders', 'LstFolders', 'BtnAdd', 'BtnRemove', 'TxtSearchHint',
                    'ChkDecades', 'ChkGenres', 'ChkArtists', 'ChkMixes', 'ChkGroups', 'ChkShuffles', 'TxtShuffles', 'TxtSkip', 'BtnGroups', 'TxtMin', 'CmbOrder', 'CmbArtist', 'CmbPaths', 'CmbType', 'CmbSave',
                    'PanelSub', 'TxtSub', 'PanelOne', 'TxtOne', 'BtnOne', 'BtnRead', 'BtnSave', 'TxtSummary', 'TxtSearch',
-                   'PillAll', 'PillDecade', 'PillGenre', 'PillArtist', 'PillMix', 'PillGroup', 'PillShuffle', 'PillImported', 'PillMine', 'TxtEmpty', 'LstPlans', 'BtnImport', 'BtnNew') { $ui[$n] = $window.FindName($n) }
+                   'PillAll', 'PillDecade', 'PillGenre', 'PillArtist', 'PillMix', 'PillGroup', 'PillShuffle', 'PillImported', 'PillMine', 'TxtEmpty', 'LstPlans', 'BtnImport', 'BtnNew', 'BtnForget') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
 
     $script:Imports = @(Get-Imports)
@@ -2358,7 +2380,19 @@ try {
         if ($l -and $l.Kind -eq 'Mine') { Invoke-Safely { Show-PlaylistEditor -Name $l.Name } }
         elseif ($l) { Show-SongList "$($l.Kind): $($l.Name)" "$($l.Name)  ·  $($l.Info)" $l.Songs $(if ($l.Kind -eq 'Imported') { $l }) }
     })
-    $ui.LstPlans.Add_SelectionChanged({ $ui.BtnOpen.IsEnabled = [bool](Get-PlaylistFolder) })
+    $ui.LstPlans.Add_SelectionChanged({
+        $ui.BtnOpen.IsEnabled = [bool](Get-PlaylistFolder)
+        $sel = $ui.LstPlans.SelectedItem
+        $ui.BtnForget.Visibility = if ($sel -and $sel.Kind -eq 'Imported') { 'Visible' } else { 'Collapsed' }
+    })
+    $ui.BtnForget.Add_Click({ Invoke-Safely { [void](Remove-Import $ui.LstPlans.SelectedItem) } })
+    $ui.LstPlans.Add_KeyDown({
+        param($s, $e)
+        if ($e.Key -eq 'Delete' -and $ui.LstPlans.SelectedItem -and $ui.LstPlans.SelectedItem.Kind -eq 'Imported') {
+            $e.Handled = $true
+            Invoke-Safely { [void](Remove-Import $ui.LstPlans.SelectedItem) }
+        }
+    })
 
     $ui.BtnRead.Add_Click({ Invoke-Safely { Start-Read } })
     $ui.BtnImport.Add_Click({ Invoke-Safely { Import-Playlists } })
