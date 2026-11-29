@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-11-29
+
+### Added
+- Music servers: each Save playlists can send the playlists to Gonic, Jellyfin and Plex too, so they play in the servers' own apps (on a phone too). Gonic gets .m3u files in its playlists folder; Jellyfin and Plex get them through their web APIs, songs matched by their files. Choose which kinds to send, and give each server your music folders as it sees them. Test and Check buttons show what each server finds. Only playlists sent from here are ever changed or removed on a server.
+- Jellyfin API keys and Plex tokens are kept encrypted for your Windows user.
+
 ## [1.02] - 2026-11-28
 
 ### Added
