@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.03'
+$script:AppVersion  = '1.04'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -128,6 +128,7 @@ function Get-AppSetting {
         # Music servers (Set up... under Music servers). Keys and tokens are kept encrypted for this Windows user.
         ServerKinds = 'Decade, Genre, Mix, Group, Imported, Mine'
         GonicOn = $false; GonicFolder = ''; GonicUser = '1'; GonicPaths = ''
+        SubsonicOn = $false; SubsonicFolder = ''; SubsonicPaths = ''
         JellyOn = $false; JellyUrl = ''; JellyKey = ''; JellyUser = ''; JellyPaths = ''
         PlexOn = $false; PlexUrl = ''; PlexToken = ''; PlexLibrary = ''; PlexPaths = ''
     }
@@ -139,7 +140,7 @@ function Get-AppSetting {
                 $s[$p.Name] = switch ($p.Name) {
                     'Folders'  { @($p.Value | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
                     'MinSongs' { [int]$p.Value }
-                    { $_ -in 'Decades', 'Genres', 'Artists', 'Mixes', 'Groups', 'Shuffles', 'GonicOn', 'JellyOn', 'PlexOn' } { [bool]$p.Value }
+                    { $_ -in 'Decades', 'Genres', 'Artists', 'Mixes', 'Groups', 'Shuffles', 'GonicOn', 'SubsonicOn', 'JellyOn', 'PlexOn' } { [bool]$p.Value }
                     default    { [string]$p.Value }
                 }
             }
@@ -1338,10 +1339,11 @@ FILE TYPE
 WHERE THEY ARE SAVED
 You decide. "A folder I choose" (the usual way) puts all the playlists in one folder you pick: the first Save playlists asks for it, and Choose... changes it. "A folder inside each music folder" instead gives each music folder its own playlists, in a folder inside it (Playlists, unless you name another), made from that folder's songs only. Changing where they go moves them: the next save puts them in the new place and sends the old ones to the Recycle Bin.
 
-MUSIC SERVERS (GONIC, JELLYFIN, PLEX)
+MUSIC SERVERS (GONIC, SUBSONIC, JELLYFIN, PLEX)
 Set up... under Music servers sends the playlists to your music servers as well, each time you press Save playlists, so they play in the servers' own apps (on a phone too). Tick the kinds to send (Artists and Shuffles are off at first: the servers already list artists, and a shuffle would be sent again every save). Songs are matched by their files, so a server must have the same music. Each server also needs your music folders as it sees them: one line for each, the folder on this PC, an equals sign, then the same folder on the server, such as
   D:\Music = /music/main
 - Gonic: its playlists folder (GONIC_PLAYLISTS_PATH) as this PC sees it, such as a NAS share, and the user number (the first user is 1). Each playlist is written there as an .m3u file, which Gonic picks up straight away. Check shows how a song will be listed.
+- Subsonic (or Airsonic): the folder set as its playlists folder (Settings, General), as this PC sees it. Each playlist is written there as an .m3u file, which Subsonic loads by itself (it checks now and then, so it can take a while). Check shows how a song will be listed.
 - Jellyfin: its address (such as http://nas:8096) and an API key (Dashboard, API Keys). Test connects and says how many of your songs it finds.
 - Plex: its address (such as http://nas:32400) and your Plex token (in Plex Web, open a song's ... menu, Get Info, View XML: it is the X-Plex-Token at the end of the address). Test connects and says how many of your songs it finds.
 Only playlists sent from here are ever changed or removed on a server; your own playlists there are left alone. Keys and tokens are kept encrypted for your Windows user.
@@ -1578,7 +1580,7 @@ STYLES
               <Button x:Name="BtnOne" DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0"/>
               <TextBox x:Name="TxtOne" Height="32" IsReadOnly="True"/>
             </DockPanel>
-            <TextBlock Text="Music servers (Gonic, Jellyfin, Plex)" Style="{StaticResource Label}"/>
+            <TextBlock Text="Music servers (Gonic, Subsonic, Jellyfin, Plex)" Style="{StaticResource Label}"/>
             <DockPanel Margin="0,4,0,0">
               <Button x:Name="BtnServers" DockPanel.Dock="Right" Content="Set up..." Margin="8,0,0,0" ToolTip="Send the playlists to Gonic, Jellyfin or Plex too, each time you save"/>
               <TextBox x:Name="TxtServers" Height="32" IsReadOnly="True"/>
@@ -2048,7 +2050,7 @@ function Save-Playlists {
     Write-AppLog $msg
 
     # Then the music servers that are switched on get the same playlists.
-    if ($script:Settings.GonicOn -or $script:Settings.JellyOn -or $script:Settings.PlexOn) {
+    if ($script:Settings.GonicOn -or $script:Settings.SubsonicOn -or $script:Settings.JellyOn -or $script:Settings.PlexOn) {
         $script:UI.BtnSave.IsEnabled = $false     # not pressed again while the servers are busy
         try { $sent = Send-ToServers @($plan | Where-Object { -not $skip.Contains($_.File) }) } finally { $script:UI.BtnSave.IsEnabled = $true }
         if ($sent.Text) { Set-Status "$msg $($sent.Text)" $(if ($failed -or $sent.Bad) { 'Bad' } elseif ($sent.Warn) { 'Warn' } else { 'Good' }) }
@@ -2104,11 +2106,11 @@ function Convert-ServerPath([string]$Path, $Map) {
 }
 
 function Get-ServerState {
-    $st = @{ Gonic = @{}; Jellyfin = @{}; Plex = @{} }
+    $st = @{ Gonic = @{}; Subsonic = @{}; Jellyfin = @{}; Plex = @{} }
     if (Test-Path -LiteralPath $script:ServersPath) {
         try {
             $j = Get-Content -LiteralPath $script:ServersPath -Raw -Encoding UTF8 | ConvertFrom-Json
-            foreach ($srv in 'Gonic', 'Jellyfin', 'Plex') {
+            foreach ($srv in 'Gonic', 'Subsonic', 'Jellyfin', 'Plex') {
                 if ($j.$srv) { foreach ($p in $j.$srv.PSObject.Properties) { $st[$srv][$p.Name] = [pscustomobject]@{ Id = [string]$p.Value.Id; Hash = [string]$p.Value.Hash } } }
             }
         } catch { Write-AppLog "servers.json couldn't be read: $($_.Exception.Message)" }
@@ -2152,14 +2154,14 @@ function Send-ToServers($Lists) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $state = Get-ServerState
     $parts = @(); $bad = $false; $warn = $false
-    foreach ($srv in @(@{ N = 'Gonic'; On = $s.GonicOn; Paths = $s.GonicPaths }, @{ N = 'Jellyfin'; On = $s.JellyOn; Paths = $s.JellyPaths }, @{ N = 'Plex'; On = $s.PlexOn; Paths = $s.PlexPaths })) {
+    foreach ($srv in @(@{ N = 'Gonic'; On = $s.GonicOn; Paths = $s.GonicPaths }, @{ N = 'Subsonic'; On = $s.SubsonicOn; Paths = $s.SubsonicPaths }, @{ N = 'Jellyfin'; On = $s.JellyOn; Paths = $s.JellyPaths }, @{ N = 'Plex'; On = $s.PlexOn; Paths = $s.PlexPaths })) {
         if (-not $srv.On) { continue }
         Set-Status "Sending playlists to $($srv.N)..."; Update-Render
         try {
             $map = Get-ServerMap $srv.Paths
             if (-not @($map).Count) { throw 'no music folders are set for it (Music servers, Set up...)' }
             $want = Get-ServerLists $Lists $map
-            $r = switch ($srv.N) { 'Gonic' { Sync-Gonic $want.Lists $state.Gonic } 'Jellyfin' { Sync-Jellyfin $want.Lists $state.Jellyfin } 'Plex' { Sync-Plex $want.Lists $state.Plex } }
+            $r = switch ($srv.N) { 'Gonic' { Sync-Gonic $want.Lists $state.Gonic } 'Subsonic' { Sync-Subsonic $want.Lists $state.Subsonic } 'Jellyfin' { Sync-Jellyfin $want.Lists $state.Jellyfin } 'Plex' { Sync-Plex $want.Lists $state.Plex } }
             $bits = @()
             if ($r.New) { $bits += "$($r.New) new" }; if ($r.Changed) { $bits += "$($r.Changed) updated" }; if ($r.Same) { $bits += "$($r.Same) up to date" }; if ($r.Gone) { $bits += "$($r.Gone) removed" }
             $t = "$($srv.N): $(if ($bits) { $bits -join ', ' } else { 'nothing to send' })"
@@ -2185,12 +2187,26 @@ function Sync-Gonic($Lists, $Done) {
     if (-not $folder) { throw 'its playlists folder is not set' }
     if (-not (Test-Path -LiteralPath $folder)) { throw "can't reach $folder" }
     $user = [string]$s.GonicUser; if ($user -notmatch '^\d+$') { $user = '1' }
-    $dir = Join-Path $folder $user
+    $head = { param($name) "#GONIC-NAME:`"$($name.Replace('\', '\\').Replace('"', '\"'))`"`n#GONIC-COMMENT:`"Made by Playlist Maker`"`n#GONIC-IS-PUBLIC:`"false`"`n" }
+    return Sync-PlaylistFolder $Lists $Done (Join-Path $folder $user) 'Gonic' $head
+}
+
+# --- Subsonic (and Airsonic and the like): an .m3u for each playlist in its playlists folder, imported by it on its own.
+function Sync-Subsonic($Lists, $Done) {
+    $folder = [string]$script:Settings.SubsonicFolder
+    if (-not $folder) { throw 'its playlists folder is not set' }
+    if (-not (Test-Path -LiteralPath $folder)) { throw "can't reach $folder" }
+    return Sync-PlaylistFolder $Lists $Done $folder 'Subsonic' { param($name) "#EXTM3U`n" }
+}
+
+function Sync-PlaylistFolder($Lists, $Done, [string]$Dir, [string]$Server, [scriptblock]$Head) {
+    <# Writes each playlist to <Dir>\<name>.m3u (UTF-8, server paths), and recycles the ones sent before that aren't wanted now. #>
+    $dir = $Dir
     $r = @{ New = 0; Changed = 0; Same = 0; Gone = 0; Failed = 0; Missing = (New-Object 'System.Collections.Generic.HashSet[string]') }
     $keep = @{}
     foreach ($l in $Lists) {
         $file = Join-Path $dir ([PmBuild]::Safe($l.Name) + '.m3u')
-        $text = "#GONIC-NAME:""$($l.Name.Replace('\', '\\').Replace('"', '\"'))""`n#GONIC-COMMENT:""Made by Playlist Maker""`n#GONIC-IS-PUBLIC:""false""`n" + (($l.Paths) -join "`n") + "`n"
+        $text = (& $Head $l.Name) + (($l.Paths) -join "`n") + "`n"
         $bytes = (New-Object Text.UTF8Encoding $false).GetBytes($text)
         $keep[$l.Name] = $true
         try {
@@ -2202,7 +2218,7 @@ function Sync-Gonic($Lists, $Done) {
                 if ($had) { $r.Changed++ } else { $r.New++ }
             }
             $Done[$l.Name] = [pscustomobject]@{ Id = $file; Hash = '' }
-        } catch { $r.Failed++; Write-AppLog "Gonic: couldn't write $($file): $($_.Exception.Message)" }
+        } catch { $r.Failed++; Write-AppLog "$($Server): couldn't write $($file): $($_.Exception.Message)" }
     }
     foreach ($name in @($Done.Keys)) {
         if ($keep.ContainsKey($name)) { continue }
@@ -2213,7 +2229,7 @@ function Sync-Gonic($Lists, $Done) {
                 $r.Gone++
             }
             $Done.Remove($name)
-        } catch { Write-AppLog "Gonic: couldn't remove $($old): $($_.Exception.Message)" }
+        } catch { Write-AppLog "$($Server): couldn't remove $($old): $($_.Exception.Message)" }
     }
     return $r
 }
@@ -2349,7 +2365,7 @@ function Sync-Plex($Lists, $Done) {
 
 function Get-ServerSummary {
     $s = $script:Settings
-    $on = @(); if ($s.GonicOn) { $on += 'Gonic' }; if ($s.JellyOn) { $on += 'Jellyfin' }; if ($s.PlexOn) { $on += 'Plex' }
+    $on = @(); if ($s.GonicOn) { $on += 'Gonic' }; if ($s.SubsonicOn) { $on += 'Subsonic' }; if ($s.JellyOn) { $on += 'Jellyfin' }; if ($s.PlexOn) { $on += 'Plex' }
     if ($on) { return "Saves go to $($on -join ', ') too" } else { return 'None (only the playlist files)' }
 }
 
@@ -2419,11 +2435,17 @@ STYLES
         </WrapPanel>
 
         <TextBlock Text="Gonic" Style="{StaticResource Head}"/>
-        <CheckBox x:Name="SvGonicOn" Content="Send playlists to Gonic (and the Subsonic apps that use it)"/>
+        <CheckBox x:Name="SvGonicOn" Content="Send playlists to Gonic (and the phone apps that connect to it)"/>
         $(& $row 'Playlists folder' '<Button x:Name="SvGonicPick" DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0"/><TextBox x:Name="SvGonicFolder" Height="32"/>')
         $(& $row 'User number' '<TextBox x:Name="SvGonicUser" Height="32" Width="70" HorizontalAlignment="Left" ToolTip="Whose playlists they are in Gonic. The first user (the admin) is 1."/>')
         $(& $paths 'SvGonicPaths')
         <Button x:Name="SvGonicTest" Content="Check" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+
+        <TextBlock Text="Subsonic" Style="{StaticResource Head}"/>
+        <CheckBox x:Name="SvSubOn" Content="Send playlists to Subsonic (or Airsonic, which read playlist files the same way)"/>
+        $(& $row 'Playlists folder' '<Button x:Name="SvSubPick" DockPanel.Dock="Right" Content="Choose..." Margin="8,0,0,0"/><TextBox x:Name="SvSubFolder" Height="32" ToolTip="The folder set as Playlists folder in its Settings, General, as this PC sees it"/>')
+        $(& $paths 'SvSubPaths')
+        <Button x:Name="SvSubTest" Content="Check" HorizontalAlignment="Left" Margin="0,8,0,0"/>
 
         <TextBlock Text="Jellyfin" Style="{StaticResource Head}"/>
         <CheckBox x:Name="SvJellyOn" Content="Send playlists to Jellyfin"/>
@@ -2448,23 +2470,37 @@ STYLES
     $w = New-XamlWindow $x $script:Window
     $w.Title = 'Music servers'
     $f = @{}
-    foreach ($n in 'SvKinds', 'SvGonicOn', 'SvGonicFolder', 'SvGonicPick', 'SvGonicUser', 'SvGonicPaths', 'SvGonicTest', 'SvJellyOn', 'SvJellyUrl', 'SvJellyKey', 'SvJellyUser', 'SvJellyPaths', 'SvJellyTest',
+    foreach ($n in 'SvKinds', 'SvGonicOn', 'SvGonicFolder', 'SvGonicPick', 'SvGonicUser', 'SvGonicPaths', 'SvGonicTest', 'SvSubOn', 'SvSubFolder', 'SvSubPick', 'SvSubPaths', 'SvSubTest', 'SvJellyOn', 'SvJellyUrl', 'SvJellyKey', 'SvJellyUser', 'SvJellyPaths', 'SvJellyTest',
                    'SvPlexOn', 'SvPlexUrl', 'SvPlexToken', 'SvPlexLibrary', 'SvPlexPaths', 'SvPlexTest', 'SvSave', 'SvCancel') { $f[$n] = $w.FindName($n) }
     $s = $script:Settings
     $kinds = @([PmBuild]::SplitList([string]$s.ServerKinds))
     foreach ($c in $f.SvKinds.Children) { $c.IsChecked = ($kinds -contains [string]$c.Tag) }
     $f.SvGonicOn.IsChecked = [bool]$s.GonicOn; $f.SvGonicFolder.Text = $s.GonicFolder; $f.SvGonicUser.Text = $s.GonicUser
+    $f.SvSubOn.IsChecked = [bool]$s.SubsonicOn; $f.SvSubFolder.Text = $s.SubsonicFolder
     $f.SvJellyOn.IsChecked = [bool]$s.JellyOn; $f.SvJellyUrl.Text = $s.JellyUrl; $f.SvJellyKey.Password = Unprotect-Secret $s.JellyKey; $f.SvJellyUser.Text = $s.JellyUser
     $f.SvPlexOn.IsChecked = [bool]$s.PlexOn; $f.SvPlexUrl.Text = $s.PlexUrl; $f.SvPlexToken.Password = Unprotect-Secret $s.PlexToken; $f.SvPlexLibrary.Text = $s.PlexLibrary
     # A new server starts with the music folders listed, ready for their server paths.
     $blank = (@($s.Folders | ForEach-Object { "$_ = " }) -join "`r`n")
-    foreach ($k in 'Gonic', 'Jelly', 'Plex') { $v = [string]$s["$($k)Paths"]; $f["Sv$($k)Paths"].Text = $(if ($v) { $v -replace "`r?`n", "`r`n" } else { $blank }) }
+    foreach ($k in 'Gonic', 'Subsonic', 'Jelly', 'Plex') { $v = [string]$s["$($k)Paths"]; $f["Sv$($k.Replace('Subsonic', 'Sub'))Paths"].Text = $(if ($v) { $v -replace "`r?`n", "`r`n" } else { $blank }) }
 
     $f.SvGonicPick.Add_Click({
         $d = New-Object System.Windows.Forms.FolderBrowserDialog
         $d.Description = "Gonic's playlists folder (GONIC_PLAYLISTS_PATH), as this PC sees it"
         if ($f.SvGonicFolder.Text -and (Test-Path -LiteralPath $f.SvGonicFolder.Text)) { $d.SelectedPath = $f.SvGonicFolder.Text }
         if ($d.ShowDialog() -eq 'OK') { $f.SvGonicFolder.Text = $d.SelectedPath }
+    })
+    $f.SvSubPick.Add_Click({
+        $d = New-Object System.Windows.Forms.FolderBrowserDialog
+        $d.Description = "Subsonic's playlists folder, as this PC sees it"
+        if ($f.SvSubFolder.Text -and (Test-Path -LiteralPath $f.SvSubFolder.Text)) { $d.SelectedPath = $f.SvSubFolder.Text }
+        if ($d.ShowDialog() -eq 'OK') { $f.SvSubFolder.Text = $d.SelectedPath }
+    })
+    $f.SvSubTest.Add_Click({
+        $dir = $f.SvSubFolder.Text.Trim()
+        $t = if (-not $dir) { 'Choose the playlists folder first.' } elseif (-not (Test-Path -LiteralPath $dir)) { "Can't reach $dir. Is the drive or NAS connected?" } else { "$dir is there." }
+        $first = @($script:Songs | Select-Object -First 1)
+        if ($first) { $sp = Convert-ServerPath $first[0].Path (Get-ServerMap $f.SvSubPaths.Text); $t += "`n`nA song such as`n$($first[0].Path)`nwill be listed as`n$(if ($sp) { $sp } else { '(not in any music folder above)' })`n`nThat must be where Subsonic finds it (in one of its music folders). Subsonic loads new and changed playlist files by itself, so they can take a while to show." }
+        [void](Show-AppMessage $t -Title 'Subsonic' -Owner $w)
     })
     $f.SvGonicTest.Add_Click({
         $dir = $f.SvGonicFolder.Text.Trim()
@@ -2504,17 +2540,19 @@ STYLES
         $clean = { param($t) (@(($t -split "`r?`n") | Where-Object { $_ -match '=\s*\S' }) -join "`n") }
         $s.ServerKinds = (@($f.SvKinds.Children | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag }) -join ', ')
         $s.GonicOn = [bool]$f.SvGonicOn.IsChecked; $s.GonicFolder = $f.SvGonicFolder.Text.Trim(); $s.GonicUser = $(if ($f.SvGonicUser.Text.Trim() -match '^\d+$') { $f.SvGonicUser.Text.Trim() } else { '1' }); $s.GonicPaths = & $clean $f.SvGonicPaths.Text
+        $s.SubsonicOn = [bool]$f.SvSubOn.IsChecked; $s.SubsonicFolder = $f.SvSubFolder.Text.Trim(); $s.SubsonicPaths = & $clean $f.SvSubPaths.Text
         $s.JellyOn = [bool]$f.SvJellyOn.IsChecked; $s.JellyUrl = $f.SvJellyUrl.Text.Trim(); $s.JellyKey = Protect-Secret $f.SvJellyKey.Password.Trim(); $s.JellyUser = $f.SvJellyUser.Text.Trim(); $s.JellyPaths = & $clean $f.SvJellyPaths.Text
         $s.PlexOn = [bool]$f.SvPlexOn.IsChecked; $s.PlexUrl = $f.SvPlexUrl.Text.Trim(); $s.PlexToken = Protect-Secret $f.SvPlexToken.Password.Trim(); $s.PlexLibrary = $f.SvPlexLibrary.Text.Trim(); $s.PlexPaths = & $clean $f.SvPlexPaths.Text
         $miss = @()
         if ($s.GonicOn -and -not ($s.GonicFolder -and $s.GonicPaths)) { $miss += 'Gonic needs its playlists folder and music folders' }
+        if ($s.SubsonicOn -and -not ($s.SubsonicFolder -and $s.SubsonicPaths)) { $miss += 'Subsonic needs its playlists folder and music folders' }
         if ($s.JellyOn -and -not ($s.JellyUrl -and $s.JellyKey -and $s.JellyPaths)) { $miss += 'Jellyfin needs its address, API key and music folders' }
         if ($s.PlexOn -and -not ($s.PlexUrl -and $s.PlexToken -and $s.PlexPaths)) { $miss += 'Plex needs its address, token and music folders' }
         if ($miss) { [void](Show-AppMessage (($miss -join ".`n") + '.') -Title 'Music servers' -Owner $w); return }
         Save-AppSetting
         $script:UI.TxtServers.Text = Get-ServerSummary
         $w.Close()
-        Set-Status "Music servers saved. $(Get-ServerSummary)$(if ($s.GonicOn -or $s.JellyOn -or $s.PlexOn) { ': press Save playlists to send them.' } else { '.' })"
+        Set-Status "Music servers saved. $(Get-ServerSummary)$(if ($s.GonicOn -or $s.SubsonicOn -or $s.JellyOn -or $s.PlexOn) { ': press Save playlists to send them.' } else { '.' })"
     })
     [void]$w.ShowDialog()
 }

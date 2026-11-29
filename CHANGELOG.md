@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.04] - 2026-11-29
+
+### Added
+- Subsonic (or Airsonic) as a fourth music server: each playlist is written as an .m3u file in its playlists folder, with the songs as Subsonic sees them, and Subsonic loads it by itself. Only playlists sent from here are changed or removed there.
+
 ## [1.03] - 2026-11-29
 
 ### Added

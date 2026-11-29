@@ -6,7 +6,7 @@
 
 Makes M3U playlists from your MP3s by decade, genre and artist, straight from their tags.
 
-![Version](https://img.shields.io/badge/version-v1.03-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Playlist-Maker)
+![Version](https://img.shields.io/badge/version-v1.04-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Playlist-Maker)
 
 ## ✨ Features
 
@@ -23,7 +23,7 @@ Playlist Maker is a PowerShell/WPF tool that reads the tags of the MP3s in your 
 - **Tidy**: only playlists that changed are rewritten; ones it made before that are no longer wanted go to the Recycle Bin; a playlist with the same name made by something else is only replaced if you say so.
 - **Make your own playlists**: search your songs by artist, title, album, year or genre, add them, put them in your order and name the playlist. Double-click one later to change it.
 - **Import playlists you already have** (.m3u, .m3u8, .pls, .wpl, .zpl, .xspf). Their songs are found in your music even when the playlist was made on another PC, drive or NAS (by the same folders, or by artist and title), and they are saved with the others in your choice of paths and file type. Songs that can't be found are listed. One you no longer want can be taken off the list without deleting its file.
-- **Send them to your music servers**: each save can update the same playlists in Gonic, Jellyfin and Plex, so they play in their apps (on a phone too). Only playlists sent from here are ever changed there.
+- **Send them to your music servers**: each save can update the same playlists in Gonic, Subsonic, Jellyfin and Plex, so they play in their apps (on a phone too). Only playlists sent from here are ever changed there.
 - **Never touches your music**: the MP3s are only read.
 - **Missing tags**: the status bar says how many songs have no year, genre or artist, and clicking it lists them.
 - Light and dark looks, Help and an About box.
@@ -44,7 +44,7 @@ Double-click a playlist to see its songs:
 
 ## 📦 Installation
 
-1. Download `Playlist-Maker-v1.03.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `Playlist-Maker-v1.04.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **Playlist Maker.cmd** in the unzipped folder. It makes a **Playlist Maker** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
@@ -80,13 +80,14 @@ Press **Read music** and **Save playlists** again whenever you add music: new pl
 
 A song on a different drive from its playlist always gets a full path.
 
-### Music servers (Gonic, Jellyfin, Plex)
+### Music servers (Gonic, Subsonic, Jellyfin, Plex)
 
 Under **Music servers** on the left, press **Set up...**, tick the servers to send to and the kinds of playlist to send, then press **Save playlists** as usual. Songs are matched by their files, so each server needs your music folders as it sees them, one per line: the folder on this PC, `=`, then the same folder inside the server (for a Docker container, the path it is mounted at).
 
 | Server | What it needs | How the playlists get there |
 | --- | --- | --- |
 | Gonic | Its playlists folder (`GONIC_PLAYLISTS_PATH`) as this PC sees it, and the user number (the first user is 1) | An `.m3u` file per playlist in `<folder>\<user number>`, read by Gonic straight away |
+| Subsonic (or Airsonic) | Its playlists folder (Settings, General) as this PC sees it | An `.m3u` file per playlist in that folder, loaded by Subsonic on its own schedule |
 | Jellyfin | Its address (`http://nas:8096`) and an API key (Dashboard, API Keys) | Made through its API |
 | Plex | Its address (`http://nas:32400`) and your Plex token (a song's **...** menu, **Get Info**, **View XML**: `X-Plex-Token` at the end of the address) | Made through its API |
 
