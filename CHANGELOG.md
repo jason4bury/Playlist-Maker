@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.05] - 2026-12-01
+### Changed
+- **Help** names Open playlists folder, and Look starts on its own line again.
+
 ## [1.04] - 2026-11-29
 
 ### Added

@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1337,7 +1337,7 @@ FILE TYPE
 .m3u8 is saved as UTF-8 and keeps names with accents (Beyoncé, Motörhead) right. Use .m3u only for an old player that won't open .m3u8; letters it can't store are written as ?.
 
 WHERE THEY ARE SAVED
-You decide. "A folder I choose" (the usual way) puts all the playlists in one folder you pick: the first Save playlists asks for it, and Choose... changes it. "A folder inside each music folder" instead gives each music folder its own playlists, in a folder inside it (Playlists, unless you name another), made from that folder's songs only. Changing where they go moves them: the next save puts them in the new place and sends the old ones to the Recycle Bin.
+You decide. "A folder I choose" (the usual way) puts all the playlists in one folder you pick: the first Save playlists asks for it, and Choose... changes it. "A folder inside each music folder" instead gives each music folder its own playlists, in a folder inside it (Playlists, unless you name another), made from that folder's songs only. Changing where they go moves them: the next save puts them in the new place and sends the old ones to the Recycle Bin. Open playlists folder shows them in Explorer.
 
 MUSIC SERVERS (GONIC, SUBSONIC, JELLYFIN, PLEX)
 Set up... under Music servers sends the playlists to your music servers as well, each time you press Save playlists, so they play in the servers' own apps (on a phone too). Tick the kinds to send (Artists and Shuffles are off at first: the servers already list artists, and a shuffle would be sent again every save). Songs are matched by their files, so a server must have the same music. Each server also needs your music folders as it sees them: one line for each, the folder on this PC, an equals sign, then the same folder on the server, such as
@@ -1347,6 +1347,7 @@ Set up... under Music servers sends the playlists to your music servers as well,
 - Jellyfin: its address (such as http://nas:8096) and an API key (Dashboard, API Keys). Test connects and says how many of your songs it finds.
 - Plex: its address (such as http://nas:32400) and your Plex token (in Plex Web, open a song's ... menu, Get Info, View XML: it is the X-Plex-Token at the end of the address). Test connects and says how many of your songs it finds.
 Only playlists sent from here are ever changed or removed on a server; your own playlists there are left alone. Keys and tokens are kept encrypted for your Windows user.
+
 LOOK
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
