@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.06] - 2026-12-07
+
+### Fixed
+- The taskbar and title bar icon is sharp and full size: Windows now gets every size of the icon, not just the small one.
+
 ## [1.05] - 2026-12-01
 ### Changed
 - **Help** names Open playlists folder, and Look starts on its own line again.
