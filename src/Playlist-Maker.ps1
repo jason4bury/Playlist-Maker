@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.08'
+$script:AppVersion  = '1.09'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1457,13 +1457,13 @@ Add folder... adds a folder of music (everything under it is read, folders insid
 Press Read music. The first time it reads every MP3, which can take a few minutes for a big collection (longer from a NAS). It remembers what it read, so next time only new and changed files are read. Stop ends a read early.
 
 3. CHECK THE LIST
-The list shows every playlist that would be made, how many songs it has and how long it plays. "New" playlists don't exist yet, "Changed" ones will be updated and "Up to date" ones are left alone. The buttons above the list show one kind at a time, and the search box finds a playlist by name. Double-click a playlist to see its songs.
+The list shows every playlist that would be made, how many songs it has and how long it plays. "New" playlists don't exist yet, "Changed" ones will be updated and "Up to date" ones are left alone. The buttons above the list show one kind at a time, and the search box finds a playlist by name; Clear (or Esc) empties it. Double-click a playlist to see its songs.
 
 4. SAVE PLAYLISTS
 Save playlists writes them. Playlists it made before that are no longer wanted (an artist with too few songs now, say) go to the Recycle Bin. If a playlist with the same name is already there and Playlist Maker didn't make it, it asks before replacing it; if you keep it, it is left alone from then on (shown as Kept), and you aren't asked again.
 
 YOUR OWN PLAYLISTS
-New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. Add all shown adds every song the search is showing. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
+New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down; Clear empties the search box), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. Add all shown adds every song the search is showing. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
 
 IMPORTING PLAYLISTS
 Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music. Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out. An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in. Importing one with the same name again replaces it. To take one off the list, pick it and press Remove from list (or the Delete key), or double-click it and press Remove from list there. Its playlist file is kept where it is: Playlist Maker no longer changes it or sends it to the Recycle Bin. The playlist you imported it from is never touched.
@@ -1759,13 +1759,16 @@ STYLES
           </StackPanel>
         </DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,14,0,4">
-          <Grid DockPanel.Dock="Right" Width="210" VerticalAlignment="Top">
-            <TextBox x:Name="TxtSearch" Height="32" ToolTip="Find a playlist by name"/>
-            <StackPanel x:Name="TxtSearchHint" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-              <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Soft}" VerticalAlignment="Center" Margin="0,1,8,0"/>
-              <TextBlock Text="Find a playlist" Foreground="{Soft}" VerticalAlignment="Center"/>
-            </StackPanel>
-          </Grid>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Grid Width="210">
+              <TextBox x:Name="TxtSearch" Height="32" ToolTip="Find a playlist by name"/>
+              <StackPanel x:Name="TxtSearchHint" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{Soft}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                <TextBlock Text="Find a playlist" Foreground="{Soft}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+            <Button x:Name="BtnClearSearch" Content="Clear" Height="32" Margin="8,0,0,0" IsEnabled="False" ToolTip="Empty the search box"/>
+          </StackPanel>
           <WrapPanel VerticalAlignment="Center" Margin="0,0,10,0">
             <RadioButton x:Name="PillAll" Style="{StaticResource Pill}" GroupName="Kind" Tag="" IsChecked="True" Content="All"/>
             <RadioButton x:Name="PillDecade" Style="{StaticResource Pill}" GroupName="Kind" Tag="Decade" Content="Decades"/>
@@ -2764,10 +2767,13 @@ STYLES
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Your music" FontSize="16" FontWeight="SemiBold" Margin="2,0,0,8"/>
-        <Grid DockPanel.Dock="Top">
-          <TextBox x:Name="EdFind" Height="34"/>
-          <TextBlock x:Name="EdFindHint" Text="Search: artist, song, album, year or genre" Foreground="{Soft}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Grid>
+        <DockPanel DockPanel.Dock="Top">
+          <Button x:Name="EdClearFind" DockPanel.Dock="Right" Content="Clear" Height="34" Margin="8,0,0,0" IsEnabled="False" ToolTip="Empty the search box"/>
+          <Grid>
+            <TextBox x:Name="EdFind" Height="34"/>
+            <TextBlock x:Name="EdFindHint" Text="Search: artist, song, album, year or genre" Foreground="{Soft}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </DockPanel>
         <TextBlock x:Name="EdFound" DockPanel.Dock="Bottom" Foreground="{Soft}" Margin="2,8,0,0" TextWrapping="Wrap"/>
         <Border Background="{Card}" BorderBrush="{Line}" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,8,0,0">
           <ListBox x:Name="EdResults" SelectionMode="Extended" BorderThickness="0" Background="Transparent" ItemTemplate="{StaticResource SongRow}"
@@ -2802,7 +2808,7 @@ STYLES
         $w.Width *= $script:Zoom; $w.Height *= $script:Zoom
     }
     $ed = @{}
-    foreach ($n in 'EdName', 'EdDelete', 'EdSave', 'EdCancel', 'EdNote', 'EdFind', 'EdFindHint', 'EdFound', 'EdResults', 'EdAdd', 'EdAddAll',
+    foreach ($n in 'EdName', 'EdDelete', 'EdSave', 'EdCancel', 'EdNote', 'EdFind', 'EdFindHint', 'EdClearFind', 'EdFound', 'EdResults', 'EdAdd', 'EdAddAll',
                    'EdUp', 'EdDown', 'EdRemove', 'EdClear', 'EdCount', 'EdEmpty', 'EdList') { $ed[$n] = $w.FindName($n) }
     $chosen = New-Object 'System.Collections.ObjectModel.ObservableCollection[PmSong]'
     $have = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
@@ -2862,8 +2868,11 @@ STYLES
     $typing.Add_Tick({ $typing.Stop(); & $search })
     $ed.EdFind.Add_TextChanged({
         $ed.EdFindHint.Visibility = if ($ed.EdFind.Text) { 'Collapsed' } else { 'Visible' }
+        $ed.EdClearFind.IsEnabled = [bool]$ed.EdFind.Text
         $typing.Stop(); $typing.Start()
     })
+    # Esc is left alone here: it closes this window (Cancel).
+    $ed.EdClearFind.Add_Click({ $ed.EdFind.Clear(); [void]$ed.EdFind.Focus() })
     $ed.EdAdd.Add_Click({ & $addPicked })
     $ed.EdAddAll.Add_Click({ & $add $ed.EdResults.ItemsSource })
     $ed.EdResults.Add_MouseDoubleClick({ if ($ed.EdResults.SelectedItem) { & $add $ed.EdResults.SelectedItem } })
@@ -3006,7 +3015,7 @@ try {
     $ui = @{}
     foreach ($n in 'BtnOpen', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'Progress', 'TxtNoFolders', 'LstFolders', 'BtnAdd', 'BtnRemove', 'TxtSearchHint',
                    'ChkDecades', 'ChkGenres', 'ChkArtists', 'ChkMixes', 'ChkGroups', 'ChkShuffles', 'TxtShuffles', 'TxtSkip', 'BtnGroups', 'TxtMin', 'CmbOrder', 'CmbArtist', 'CmbPaths', 'CmbType', 'CmbSave',
-                   'PanelSub', 'TxtSub', 'PanelOne', 'TxtOne', 'BtnOne', 'BtnRead', 'BtnSave', 'TxtSummary', 'TxtSearch',
+                   'PanelSub', 'TxtSub', 'PanelOne', 'TxtOne', 'BtnOne', 'BtnRead', 'BtnSave', 'TxtSummary', 'TxtSearch', 'BtnClearSearch',
                    'PillAll', 'PillDecade', 'PillGenre', 'PillArtist', 'PillMix', 'PillGroup', 'PillShuffle', 'PillImported', 'PillMine', 'TxtEmpty', 'LstPlans', 'BtnImport', 'BtnNew', 'BtnForget', 'BtnServers', 'TxtServers') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
 
@@ -3055,8 +3064,11 @@ try {
     $searching.Add_Tick({ $searching.Stop(); Show-Plan })
     $ui.TxtSearch.Add_TextChanged({
         $ui.TxtSearchHint.Visibility = if ($ui.TxtSearch.Text) { 'Collapsed' } else { 'Visible' }
+        $ui.BtnClearSearch.IsEnabled = [bool]$ui.TxtSearch.Text
         $searching.Stop(); $searching.Start()
     })
+    $ui.BtnClearSearch.Add_Click({ $ui.TxtSearch.Clear(); [void]$ui.TxtSearch.Focus() })
+    $ui.TxtSearch.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Escape' -and $ui.TxtSearch.Text) { $e.Handled = $true; $ui.TxtSearch.Clear() } })
     foreach ($p in 'PillAll', 'PillDecade', 'PillGenre', 'PillArtist', 'PillMix', 'PillGroup', 'PillShuffle', 'PillImported', 'PillMine') { $ui[$p].Add_Checked({ if ($script:UI) { Show-Plan } }) }
     $ui.LstPlans.Add_MouseDoubleClick({
         $l = $ui.LstPlans.SelectedItem

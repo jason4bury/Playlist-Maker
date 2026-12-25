@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.09] - 2026-12-25
+
+### Added
+- **Clear** button beside the search box above the playlists (Esc does the same) and beside the song search in New playlist.
+
 ## [1.08] - 2026-12-25
 
 ### Changed
