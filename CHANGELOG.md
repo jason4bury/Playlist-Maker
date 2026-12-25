@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.08] - 2026-12-25
+
+### Changed
+- **Help** now names every button: Add all shown, Decades and Decade and genre mixes.
+
 ## [1.07] - 2026-12-13
 
 ### Changed

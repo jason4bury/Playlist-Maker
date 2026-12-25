@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.07'
+$script:AppVersion  = '1.08'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1463,7 +1463,7 @@ The list shows every playlist that would be made, how many songs it has and how 
 Save playlists writes them. Playlists it made before that are no longer wanted (an artist with too few songs now, say) go to the Recycle Bin. If a playlist with the same name is already there and Playlist Maker didn't make it, it asks before replacing it; if you keep it, it is left alone from then on (shown as Kept), and you aren't asked again.
 
 YOUR OWN PLAYLISTS
-New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
+New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. Add all shown adds every song the search is showing. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
 
 IMPORTING PLAYLISTS
 Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music. Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out. An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in. Importing one with the same name again replaces it. To take one off the list, pick it and press Remove from list (or the Delete key), or double-click it and press Remove from list there. Its playlist file is kept where it is: Playlist Maker no longer changes it or sends it to the Recycle Bin. The playlist you imported it from is never touched.
@@ -1478,7 +1478,7 @@ LEAVING OUT GENRES
 Songs with any of the genres listed under "Leave out songs of these genres" (Spoken Word, Comedy and the like) are left out of every playlist made here, but not out of imported ones.
 
 PLAYLISTS TO MAKE
-Tick the kinds you want. "Fewest songs in a playlist" leaves out small ones, such as an artist with only one or two songs. A song with several genres (Rock;Pop) goes in each of them.
+Tick the kinds you want. Decades makes one playlist for each decade, and Decade and genre mixes makes one for each decade and genre together, such as "1980s Rock". "Fewest songs in a playlist" leaves out small ones, such as an artist with only one or two songs. A song with several genres (Rock;Pop) goes in each of them.
 
 WHICH TAGS ARE USED
 Decades come from the year tag: everything before 1950 shares one playlist ("Before 1950"), then there is one for each decade from the 1950s to the 2000s, and everything from 2010 on shares "2010 onwards". When a song has an original year as well (a remaster or a best-of, say), that one is used, so a 1979 song on a 2011 reissue goes in the 1970s. Artist playlists go by the song's artist ("feat." guests are left off) or, if you choose, by the album artist. "Various Artists" never gets a playlist of its own. Songs with no year, genre or artist are left out of those playlists; the status bar says how many, and clicking it lists them so you can fix their tags.
