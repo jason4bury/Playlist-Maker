@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.09'
+$script:AppVersion  = '1.10'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -316,7 +316,7 @@ function Test-DarkLook {
         'Dark' { return $true }
         'System' {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # deliberate: the Windows light/dark setting cannot be read, so the light look
         }
         default { return $false }
     }
@@ -1277,7 +1277,7 @@ public static class PmImport {
         else if (Regex.IsMatch(p, @"^[A-Za-z][A-Za-z0-9+.\-]+://")) return p;     // a web stream: never in your music
         p = p.Replace('/', '\\');
         try { if (!(p.Length > 1 && p[1] == ':') && !p.StartsWith("\\\\")) p = System.IO.Path.GetFullPath(System.IO.Path.Combine(dir, p.TrimStart('\\'))); }
-        catch (Exception) { }
+        catch (Exception) { /* deliberate: an odd path is kept as written and shows as not found */ }
         return p;
     }
 
@@ -1371,7 +1371,7 @@ public static class PmImport {
             if (hit == null) {
                 string hint = e.Hint;
                 if (hint.Length == 0 && e.Path.Length > 0) {
-                    try { hint = Regex.Replace(System.IO.Path.GetFileNameWithoutExtension(e.Path), @"^\d+[\s.\-_]*", ""); } catch (Exception) { }
+                    try { hint = Regex.Replace(System.IO.Path.GetFileNameWithoutExtension(e.Path), @"^\d+[\s.\-_]*", ""); } catch (Exception) { /* deliberate: no hint from the file name */ }
                 }
                 int d = hint.IndexOf(" - ");
                 if (d > 0) byTag.TryGetValue(Norm(hint.Substring(0, d)) + "|" + Norm(hint.Substring(d + 3)), out hit);
