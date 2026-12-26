@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - Behind the scenes only: notes in the code now explain each place where the app ignores a problem on purpose (for example when it can't read the Windows light or dark setting, it simply uses the light look). Nothing works differently.
+- Easier-to-see scrollbars in the light look: the scrollbar handle is darker, so it stands out from the page. The dark look is unchanged.
 
 ## [1.09] - 2026-12-25
 

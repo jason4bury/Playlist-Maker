@@ -323,10 +323,10 @@ function Test-DarkLook {
 }
 $script:Dark = Test-DarkLook
 $script:Palette = if ($script:Dark) {
-    @{ Page = '#141A1B'; Card = '#1C2426'; Line = '#2F3B3E'; Ink = '#E6EEEE'; Soft = '#9AAAAD'; Accent = '#0F8F80'; AccentInk = '#FFFFFF'
+    @{ Page = '#141A1B'; Card = '#1C2426'; Line = '#2F3B3E'; ScrollThumb = '#2F3B3E'; Ink = '#E6EEEE'; Soft = '#9AAAAD'; Accent = '#0F8F80'; AccentInk = '#FFFFFF'
        Field = '#121718'; Hover = '#243032'; Select = '#1E4A46'; Good = '#4CC38A'; Warn = '#E0A040'; Bad = '#F07178' }
 } else {
-    @{ Page = '#F3F7F7'; Card = '#FFFFFF'; Line = '#D6E0E0'; Ink = '#1C2728'; Soft = '#586668'; Accent = '#0F7A6E'; AccentInk = '#FFFFFF'
+    @{ Page = '#F3F7F7'; Card = '#FFFFFF'; Line = '#D6E0E0'; ScrollThumb = '#7E8B8C'; Ink = '#1C2728'; Soft = '#586668'; Accent = '#0F7A6E'; AccentInk = '#FFFFFF'
        Field = '#FFFFFF'; Hover = '#E9F3F2'; Select = '#D3ECE8'; Good = '#1E8A57'; Warn = '#9A5B00'; Bad = '#B3261E' }
 }
 $script:BrushConv = New-Object Windows.Media.BrushConverter
@@ -390,7 +390,7 @@ $script:Styles = @'
     </Style>
     <Style x:Key="BuThumb" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-        <Border x:Name="T" CornerRadius="4" Background="{Line}"/>
+        <Border x:Name="T" CornerRadius="4" Background="{ScrollThumb}"/>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Background" Value="{Soft}"/></Trigger>
           <Trigger Property="IsDragging" Value="True"><Setter TargetName="T" Property="Background" Value="{Accent}"/></Trigger>
