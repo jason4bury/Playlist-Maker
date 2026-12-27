@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.10'
+$script:AppVersion  = '1.11'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1447,88 +1447,162 @@ public static class PmWrite {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 Playlist Maker reads the tags of the MP3s in your music folders and makes playlists from them: one for each decade, each genre and each artist, and mixes such as "1980s Rock". It only writes playlist files; your music is only read, never changed.
-
-1. ADD YOUR MUSIC FOLDERS
+## 1. Add your music folders
 Add folder... adds a folder of music (everything under it is read, folders inside folders too). Remove folder takes the selected one off the list; nothing on the disk is touched.
-
-2. READ MUSIC
+## 2. Read music
 Press Read music. The first time it reads every MP3, which can take a few minutes for a big collection (longer from a NAS). It remembers what it read, so next time only new and changed files are read. Stop ends a read early.
+## 3. Check the list
+The list shows every playlist that would be made, how many songs it has and how long it plays.
+- "New" playlists don't exist yet, "Changed" ones will be updated and "Up to date" ones are left alone.
+- The buttons above the list show one kind at a time, and the search box finds a playlist by name; Clear (or Esc) empties it.
+- Double-click a playlist to see its songs.
+## 4. Save playlists
+Save playlists writes them.
+- Playlists it made before that are no longer wanted (an artist with too few songs now, say) go to the Recycle Bin.
+- If a playlist with the same name is already there and Playlist Maker didn't make it, it asks before replacing it; if you keep it, it is left alone from then on (shown as Kept), and you aren't asked again.
 
-3. CHECK THE LIST
-The list shows every playlist that would be made, how many songs it has and how long it plays. "New" playlists don't exist yet, "Changed" ones will be updated and "Up to date" ones are left alone. The buttons above the list show one kind at a time, and the search box finds a playlist by name; Clear (or Esc) empties it. Double-click a playlist to see its songs.
+=== Your playlists
+## Making your own
+New playlist... makes one by hand, after Read music.
+- Search your songs on the left (artist, song, album, year or genre; several words narrow it down; Clear empties the search box).
+- Pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. Add all shown adds every song the search is showing.
+- On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out.
+- Give it a name and press Save.
+Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
+## Importing playlists
+Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music.
+- Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out.
+- An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in.
+- Importing one with the same name again replaces it.
+- To take one off the list, pick it and press Remove from list (or the Delete key), or double-click it and press Remove from list there. Its playlist file is kept where it is: Playlist Maker no longer changes it or sends it to the Recycle Bin.
+The playlist you imported it from is never touched.
 
-4. SAVE PLAYLISTS
-Save playlists writes them. Playlists it made before that are no longer wanted (an artist with too few songs now, say) go to the Recycle Bin. If a playlist with the same name is already there and Playlist Maker didn't make it, it asks before replacing it; if you keep it, it is left alone from then on (shown as Kept), and you aren't asked again.
-
-YOUR OWN PLAYLISTS
-New playlist... makes one by hand, after Read music. Search your songs on the left (artist, song, album, year or genre; several words narrow it down; Clear empties the search box), pick them (Ctrl or Shift + click for several) and press Add, or double-click a song. Add all shown adds every song the search is showing. On the right, Move up and Move down change the order, and Remove (or the Delete key) takes songs out. Give it a name and press Save. Your playlists show under My playlists and are saved with the others in your choice of paths and file type. Double-click one to change it or delete it.
-
-IMPORTING PLAYLISTS
-Import playlists... brings in playlists you already have (.m3u, .m3u8, .pls, .wpl, .zpl and .xspf), after Read music. Each song is found in your music folders: the same file, or the same file in the same folders on another drive, PC or NAS, or else the same artist and title. Songs that can't be found are listed and left out. An imported playlist keeps its own order and name, shows under Imported, and is saved with the others in your choice of paths and file type, beside the music folder most of its songs are in. Importing one with the same name again replaces it. To take one off the list, pick it and press Remove from list (or the Delete key), or double-click it and press Remove from list there. Its playlist file is kept where it is: Playlist Maker no longer changes it or sends it to the Recycle Bin. The playlist you imported it from is never touched.
-
-GENRE GROUPS
+=== Which playlists
+## Playlists to make
+- Tick the kinds you want. Decades makes one playlist for each decade, and Decade and genre mixes makes one for each decade and genre together, such as "1980s Rock".
+- "Fewest songs in a playlist" leaves out small ones, such as an artist with only one or two songs.
+- A song with several genres (Rock;Pop) goes in each of them.
+## Genre groups
 A group puts several genres in one playlist, such as "Dance floor" (Dance, Disco, House, Trance ...) or "All Rock" (every kind of rock and metal). Edit groups... changes them: one group per line, its name, an equals sign, then its genres separated by commas. "Start again from the usual groups" puts the starting groups back.
-
-SHUFFLES
+## Shuffles
 A shuffle is a random pick of so many songs, such as 100. Type the sizes you want, separated by commas (10, 15, 25, 50, 100, 250); each makes its own playlist ("Shuffle - 100 songs"). It is a new pick each time the list is worked out, so each save gives you a fresh one.
-
-LEAVING OUT GENRES
+## Leaving out genres
 Songs with any of the genres listed under "Leave out songs of these genres" (Spoken Word, Comedy and the like) are left out of every playlist made here, but not out of imported ones.
+## Which tags are used
+- Decades come from the year tag: everything before 1950 shares one playlist ("Before 1950"), then there is one for each decade from the 1950s to the 2000s, and everything from 2010 on shares "2010 onwards".
+- When a song has an original year as well (a remaster or a best-of, say), that one is used, so a 1979 song on a 2011 reissue goes in the 1970s.
+- Artist playlists go by the song's artist ("feat." guests are left off) or, if you choose, by the album artist. "Various Artists" never gets a playlist of its own.
+- Songs with no year, genre or artist are left out of those playlists; the status bar says how many, and clicking it lists them so you can fix their tags.
 
-PLAYLISTS TO MAKE
-Tick the kinds you want. Decades makes one playlist for each decade, and Decade and genre mixes makes one for each decade and genre together, such as "1980s Rock". "Fewest songs in a playlist" leaves out small ones, such as an artist with only one or two songs. A song with several genres (Rock;Pop) goes in each of them.
-
-WHICH TAGS ARE USED
-Decades come from the year tag: everything before 1950 shares one playlist ("Before 1950"), then there is one for each decade from the 1950s to the 2000s, and everything from 2010 on shares "2010 onwards". When a song has an original year as well (a remaster or a best-of, say), that one is used, so a 1979 song on a 2011 reissue goes in the 1970s. Artist playlists go by the song's artist ("feat." guests are left off) or, if you choose, by the album artist. "Various Artists" never gets a playlist of its own. Songs with no year, genre or artist are left out of those playlists; the status bar says how many, and clicking it lists them so you can fix their tags.
-
-PATHS IN THE PLAYLISTS
-Relative paths (the default) are written from the playlist to the song, such as ..\Artist\Album\01 Song.mp3. They keep working when the music folder is copied to a NAS, another PC or a phone, as long as the playlists stay in the same place within it. "For NAS and phones" writes them with / instead of \, which some NAS and phone players need. Full paths (C:\Users\You\Music\...) only work on this PC. A song on a different drive from the playlist always gets a full path.
-
-FILE TYPE
+=== Saving
+## Paths in the playlists
+- Relative paths (the default) are written from the playlist to the song, such as ..\Artist\Album\01 Song.mp3. They keep working when the music folder is copied to a NAS, another PC or a phone, as long as the playlists stay in the same place within it.
+- "For NAS and phones" writes them with / instead of \, which some NAS and phone players need.
+- Full paths (C:\Users\You\Music\...) only work on this PC.
+- A song on a different drive from the playlist always gets a full path.
+## File type
 .m3u8 is saved as UTF-8 and keeps names with accents (Beyoncé, Motörhead) right. Use .m3u only for an old player that won't open .m3u8; letters it can't store are written as ?.
+## Where they are saved
+You decide.
+- "A folder I choose" (the usual way) puts all the playlists in one folder you pick: the first Save playlists asks for it, and Choose... changes it.
+- "A folder inside each music folder" instead gives each music folder its own playlists, in a folder inside it (Playlists, unless you name another), made from that folder's songs only.
+- Changing where they go moves them: the next save puts them in the new place and sends the old ones to the Recycle Bin.
+- Open playlists folder shows them in Explorer.
 
-WHERE THEY ARE SAVED
-You decide. "A folder I choose" (the usual way) puts all the playlists in one folder you pick: the first Save playlists asks for it, and Choose... changes it. "A folder inside each music folder" instead gives each music folder its own playlists, in a folder inside it (Playlists, unless you name another), made from that folder's songs only. Changing where they go moves them: the next save puts them in the new place and sends the old ones to the Recycle Bin. Open playlists folder shows them in Explorer.
-
-MUSIC SERVERS (GONIC, SUBSONIC, JELLYFIN, PLEX)
-Set up... under Music servers sends the playlists to your music servers as well, each time you press Save playlists, so they play in the servers' own apps (on a phone too). Tick the kinds to send (Artists and Shuffles are off at first: the servers already list artists, and a shuffle would be sent again every save). Songs are matched by their files, so a server must have the same music. Each server also needs your music folders as it sees them: one line for each, the folder on this PC, an equals sign, then the same folder on the server, such as
-  D:\Music = /music/main
+=== Music servers
+## Gonic, Subsonic, Jellyfin, Plex
+Set up... under Music servers sends the playlists to your music servers as well, each time you press Save playlists, so they play in the servers' own apps (on a phone too). Tick the kinds to send (Artists and Shuffles are off at first: the servers already list artists, and a shuffle would be sent again every save).
+## Your music folders on the server
+Songs are matched by their files, so a server must have the same music. Each server also needs your music folders as it sees them: one line for each, the folder on this PC, an equals sign, then the same folder on the server, such as D:\Music = /music/main
+## Each server
 - Gonic: its playlists folder (GONIC_PLAYLISTS_PATH) as this PC sees it, such as a NAS share, and the user number (the first user is 1). Each playlist is written there as an .m3u file, which Gonic picks up straight away. Check shows how a song will be listed.
 - Subsonic (or Airsonic): the folder set as its playlists folder (Settings, General), as this PC sees it. Each playlist is written there as an .m3u file, which Subsonic loads by itself (it checks now and then, so it can take a while). Check shows how a song will be listed.
 - Jellyfin: its address (such as http://nas:8096) and an API key (Dashboard, API Keys). Test connects and says how many of your songs it finds.
 - Plex: its address (such as http://nas:32400) and your Plex token (in Plex Web, open a song's ... menu, Get Info, View XML: it is the X-Plex-Token at the end of the address). Test connects and says how many of your songs it finds.
 Only playlists sent from here are ever changed or removed on a server; your own playlists there are left alone. Keys and tokens are kept encrypted for your Windows user.
 
-LOOK
+=== More
+## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="660" Height="620" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="20"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@.Replace('STYLES', $script:Styles)
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    # Headings in bold: the lines written in capitals.
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[0-9. ]*[A-Z][A-Z ]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
