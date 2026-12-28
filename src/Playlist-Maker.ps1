@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Playlist Maker v<version>".
 $script:AppName     = 'Playlist Maker'
-$script:AppVersion  = '1.11'
+$script:AppVersion  = '1.12'
 $script:Description = 'PowerShell/WPF tool for making playlists from MP3 tags'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Playlist-Maker'
@@ -1527,6 +1527,8 @@ Only playlists sent from here are ever changed or removed on a server; your own 
 === More
 ## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
+## Opening Help
+Press F1 (or the Help button) to open this Help.
 '@
 
 function Show-Help {
@@ -1724,7 +1726,7 @@ STYLES
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="BtnOpen" Content="Open playlists folder" IsEnabled="False"/>
           <Button x:Name="BtnLook"/>
-          <Button x:Name="BtnHelp" Content="Help"/>
+          <Button x:Name="BtnHelp" Content="Help" ToolTip="Help (F1)"/>
           <Button x:Name="BtnAbout" Content="About" Margin="0"/>
         </StackPanel>
         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="20" Foreground="{Soft}" Margin="0,0,16,0"/>
@@ -3108,6 +3110,7 @@ try {
         Set-Status 'Look saved. It is used the next time the app starts.'
     })
     $ui.BtnHelp.Add_Click({ Show-Help })
+    $window.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'F1') { $e.Handled = $true; Show-Help } })
     $ui.BtnAbout.Add_Click({ Show-About -Owner $window })
     $ui.BtnOpen.Add_Click({ Invoke-Safely { $f = Get-PlaylistFolder; if ($f) { Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$f`"" } } })
 

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12] - 2026-12-28
+
+### Added
+- **F1** opens Help, like the other Home apps. The Help button says so when you point at it.
+
 ## [1.11] - 2026-12-27
 
 ### Changed
